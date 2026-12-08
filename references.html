@@ -1,11 +1,16 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" translate="no">
 
 <head>
     <meta charset="UTF-8">
+    <meta name="google" content="notranslate">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Information — nightsky</title>
     <style>
+        html, body {
+            overflow-x: hidden;
+        }
+
         body {
             background: #000;
             color: #b0b0b0;
@@ -177,7 +182,8 @@
         <h2>IMPLEMENTATION</h2>
         <p class="refs">
             1. &#26159;&#20035;&#24403;&#20063;&#26159;Ned. (n.d.). <em>Base code</em>. Zhihu. https://zhuanlan.zhihu.com/p/506079249<br>
-            2. Sunplace. (n.d.). <em>NightSky</em>. https://blog.kkii.org
+            2. Sunplace. (n.d.). <em>NightSky</em>. https://blog.kkii.org<br>
+            3. Three.js Authors. (n.d.). <em>Three.js</em> (r160). https://threejs.org/
         </p>
         <h3>MOON PHASE API</h3>
         <p>GET https://randomapi.dev/api/moon/phase?tz=Asia/Shanghai &mdash; free, no key. Returns JSON; the site uses <code>data.ageDays</code> (lunar age in days, CST). The moon sprite holds 24 frames in lunar-age order (new &rarr; full &rarr; new), 3 rows &times; 8 columns. Frame = floor(<code>ageDays</code> / 29.53 &times; 24), clamped to 0&ndash;23. If the request fails, the default frame stays. Rotation stays random; brightness and moonrise/set times are not used.</p>
