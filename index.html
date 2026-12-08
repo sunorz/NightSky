@@ -1,11 +1,18 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" translate="no">
 
 <head>
     <meta charset="utf-8">
+    <meta name="google" content="notranslate">
     <meta name="viewport"
         content="width=device-width,initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>nightsky</title>
+    <meta name="description" content="nightsky：Sunplace 的星空小页——星星、行星与月亮在夜空里缓缓运转，配着背景音乐。A tiny night-sky page: drifting stars, planets and the Moon, set to music.">
+    <meta name="keywords" content="nightsky,星空,夜空,星星,月亮,行星,智者不入爱河,Sunplace">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="nightsky">
+    <meta property="og:description" content="nightsky：Sunplace 的星空小页——星星、行星与月亮在夜空里缓缓运转，配着背景音乐。A tiny night-sky page: drifting stars, planets and the Moon, set to music.">
+    <meta property="og:url" content="https://x.kkii.org/">
     <style>
         html,
         body {
@@ -264,6 +271,9 @@
         }
     </style>
     <link rel="icon" href="data:;base64,=">
+    <script type="importmap">
+        { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+    </script>
 </head>
 
 <body>
@@ -359,6 +369,10 @@
         }
         $(".planet").attr("title", planetlog);
         $(".planet").click(function () {
+            // The planet takes the moon's place: the moon is
+            // gone, so the spaceship goes too (user 2026-12-08:
+            // "when the moon disappears, there is no spaceship").
+            if (window.__nightskyHideShip) window.__nightskyHideShip();
             $(".desc").hide();
             $(".cover").show();
             setTimeout(function () {
@@ -511,9 +525,22 @@
         // both change the CSS viewport size; regenerate the starfield
         // (debounced so a resize drag doesn't thrash).
         var resizeTimer = null;
+        var lastStarW = document.documentElement.clientWidth;
+        var lastStarH = document.documentElement.clientHeight;
         function scheduleStars() {
             if (resizeTimer) clearTimeout(resizeTimer);
-            resizeTimer = setTimeout(generateStars, 150);
+            resizeTimer = setTimeout(function () {
+                var w = document.documentElement.clientWidth;
+                var h = document.documentElement.clientHeight;
+                // Only regenerate on a real size change. The mobile
+                // address bar sliding in/out only shifts the height
+                // by ~56px; that must not reshuffle the starfield.
+                if (Math.abs(w - lastStarW) > 10 || Math.abs(h - lastStarH) > 100) {
+                    lastStarW = w;
+                    lastStarH = h;
+                    generateStars();
+                }
+            }, 150);
         }
         window.addEventListener('resize', scheduleStars);
         if (window.visualViewport) window.visualViewport.addEventListener('resize', scheduleStars);
@@ -605,6 +632,7 @@ var resulti = '25th launch, launch time: 2026-08-16T11:07:35Z';
                 }, fadeInterval);
             }
             isPlaying = !isPlaying; // 切换状态
+            if (window.__nightskyToggleShip) window.__nightskyToggleShip();
         }
         // 绑定点击事件
         document.getElementById('play-button').addEventListener('click', togglePlay);
@@ -628,6 +656,220 @@ var resulti = '25th launch, launch time: 2026-08-16T11:07:35Z';
         //$('.desc').html('screenW:'+screenW+'screenH:'+screenH);
     </script>
     <a class="help-btn" href="references.html" title="Information" aria-label="Information"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><g transform="translate(0.53 0.72) scale(0.37)" fill="#000"><path d="M23 25h12v19h4v4H23v-4h4V28h-4v-3z"/><circle cx="31" cy="17" r="4"/></g></svg></a>
+    <script type="module">
+        import * as THREE from 'three';
+        // A real 3D spaceship orbiting the moon (user 2026-12-08:
+        // the old 2D planet dot never orbited, so it looked fake).
+        // The orbit is a circle in 3D, tilted so its projection is
+        // a FLAT ellipse whose long axis runs 2 o'clock - 8 o'clock,
+        // hugging the moon like Saturn's rings (low orbit). The
+        // ship flies at constant angular speed, so it seems to
+        // linger at the 2 and 8 ends (projection, not a speed
+        // change — it is still flying). About half the orbit is
+        // behind the moon, so the ship is normally occluded there.
+        // No orbit line is drawn. The ship is hidden when the
+        // moon is replaced by a planet.
+        var MOON_R = 64;
+        var ORBIT_R = 85;
+        var ORBIT_TILT = 75 * Math.PI / 180;
+        var ORBIT_AXIS = 30 * Math.PI / 180;
+        var ORBIT_PERIOD = 300; // 5 minutes per orbit (user 2026-12-08)
+        var CANVAS = 340;
+        var moonEl = document.querySelector('.moon');
+        // If the planet already took the moon's place before this
+        // module loaded, there is no ship from the start.
+        var moonGone = !!moonEl.querySelector('img');
+        // Two transparent overlay canvases: one behind the moon
+        // (z 998) for the far side of the orbit, one in front
+        // (z 1000) for the near side. The moon div (z 999) sits
+        // between them, so it truly occludes the ship when the
+        // ship passes behind it, and the ship truly covers the
+        // moon when it passes in front.
+        function makeLayer(z) {
+            var c = document.createElement('canvas');
+            c.width = CANVAS; c.height = CANVAS;
+            c.style.cssText = 'position:fixed;pointer-events:none;z-index:' + z + ';width:' + CANVAS + 'px;height:' + CANVAS + 'px;';
+            document.body.appendChild(c);
+            return c;
+        }
+        var backCanvas = makeLayer(998);
+        var frontCanvas = makeLayer(1000);
+        function placeLayers() {
+            var r = moonEl.getBoundingClientRect();
+            var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+            backCanvas.style.left = (cx - CANVAS / 2) + 'px';
+            backCanvas.style.top = (cy - CANVAS / 2) + 'px';
+            frontCanvas.style.left = (cx - CANVAS / 2) + 'px';
+            frontCanvas.style.top = (cy - CANVAS / 2) + 'px';
+        }
+        placeLayers();
+        window.addEventListener('resize', placeLayers);
+        var scene = new THREE.Scene();
+        var camera = new THREE.PerspectiveCamera(35, 1, 1, 3000);
+        // 1 scene unit = 1 px at the moon plane (z = 0).
+        camera.position.set(0, 0, (CANVAS / 2) / Math.tan(THREE.MathUtils.degToRad(17.5)));
+        camera.lookAt(0, 0, 0);
+        scene.add(new THREE.AmbientLight(0xffffff, 0.3));
+        var key = new THREE.DirectionalLight(0xffffff, 1.2);
+        key.position.set(1, 1, 2);
+        scene.add(key);
+        // Orbit orientation: axisGroup turns the orbit so its long
+        // axis is the 2-8 line; tiltGroup tips the orbit plane out
+        // of the screen, making the circle read as an ellipse.
+        var axisGroup = new THREE.Group();
+        axisGroup.rotation.z = ORBIT_AXIS;
+        scene.add(axisGroup);
+        var tiltGroup = new THREE.Group();
+        tiltGroup.rotation.x = ORBIT_TILT;
+        axisGroup.add(tiltGroup);
+        // The ship: nose along +X. A carrier holds it at the orbit
+        // angle and turns it so +X follows the direction of travel.
+        var carrier = new THREE.Group();
+        tiltGroup.add(carrier);
+        var ship = new THREE.Group();
+        carrier.add(ship);
+        // Shenzhou-like crewed spacecraft (user 2026-12-08):
+        // orbital module + bell-shaped re-entry module +
+        // service module, with two blue solar-panel wings
+        // on the service module. Nose along +X.
+        var bodyMat = new THREE.MeshStandardMaterial({ color: 0xe8e8e8, roughness: 0.45, metalness: 0.35 });
+        var darkMat = new THREE.MeshStandardMaterial({ color: 0x8a8f96, roughness: 0.5, metalness: 0.5 });
+        // Orbital module: cylinder + rounded nose.
+        var orb = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 4.2, 24), bodyMat);
+        orb.rotation.z = Math.PI / 2;
+        orb.position.x = 4.9;
+        ship.add(orb);
+        var noseCap = new THREE.Mesh(new THREE.SphereGeometry(1.3, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), bodyMat);
+        noseCap.rotation.z = -Math.PI / 2;
+        noseCap.position.x = 7;
+        ship.add(noseCap);
+        // Small docking probe at the nose tip.
+        var probe = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 1, 12), darkMat);
+        probe.rotation.z = Math.PI / 2;
+        probe.position.x = 8.5;
+        ship.add(probe);
+        // Re-entry module: bell, wider toward the rear.
+        var reentry = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 1.3, 3.8, 24), bodyMat);
+        reentry.rotation.z = Math.PI / 2;
+        reentry.position.x = 0.9;
+        ship.add(reentry);
+        // Service module.
+        var service = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.7, 5, 24), bodyMat);
+        service.rotation.z = Math.PI / 2;
+        service.position.x = -3.5;
+        ship.add(service);
+        // Engine nozzle + glow.
+        var nozzle = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 0.7, 1.6, 16), darkMat);
+        nozzle.rotation.z = Math.PI / 2;
+        nozzle.position.x = -6.6;
+        ship.add(nozzle);
+        var glow = new THREE.Mesh(new THREE.SphereGeometry(0.9, 12, 10), new THREE.MeshBasicMaterial({ color: 0xffa030 }));
+        glow.position.x = -7.6;
+        ship.add(glow);
+        // Solar panels: dark-blue cells on a canvas texture.
+        var panelCanvas = document.createElement('canvas');
+        panelCanvas.width = 128;
+        panelCanvas.height = 384;
+        var pctx = panelCanvas.getContext('2d');
+        pctx.fillStyle = '#14297a';
+        pctx.fillRect(0, 0, 128, 384);
+        pctx.strokeStyle = '#5b8de8';
+        pctx.lineWidth = 2;
+        for (var i = 0; i <= 4; i++) {
+            pctx.beginPath(); pctx.moveTo(i * 32, 0); pctx.lineTo(i * 32, 384); pctx.stroke();
+        }
+        for (var j = 0; j <= 12; j++) {
+            pctx.beginPath(); pctx.moveTo(0, j * 32); pctx.lineTo(128, j * 32); pctx.stroke();
+        }
+        var panelTex = new THREE.CanvasTexture(panelCanvas);
+        var panelMat = new THREE.MeshStandardMaterial({ map: panelTex, roughness: 0.35, metalness: 0.4 });
+        var panelGeo = new THREE.BoxGeometry(3, 0.15, 9);
+        var panelA = new THREE.Mesh(panelGeo, panelMat);
+        panelA.position.set(-3.5, 0, 6.0);
+        ship.add(panelA);
+        var panelB = new THREE.Mesh(panelGeo, panelMat);
+        panelB.position.set(-3.5, 0, -6.0);
+        ship.add(panelB);
+        // The ship's own light and shadow (user 2026-12-08):
+        // a key light that travels with the ship, so the ship
+        // always carries its own light and shadow, and its
+        // parts shade each other (panels shade the body).
+        ship.traverse(function (obj) {
+            if (obj.isMesh && obj !== glow) {
+                obj.castShadow = true;
+                obj.receiveShadow = true;
+            }
+        });
+        var shipLight = new THREE.DirectionalLight(0xffffff, 3.5);
+        shipLight.position.set(12, 12, 5);
+        shipLight.castShadow = true;
+        shipLight.shadow.mapSize.set(1024, 1024);
+        shipLight.shadow.camera.left = -16;
+        shipLight.shadow.camera.right = 16;
+        shipLight.shadow.camera.top = 16;
+        shipLight.shadow.camera.bottom = -16;
+        shipLight.shadow.camera.near = 1;
+        shipLight.shadow.camera.far = 60;
+        shipLight.shadow.bias = -0.001;
+        carrier.add(shipLight);
+        var shipLightTarget = new THREE.Object3D();
+        carrier.add(shipLightTarget);
+        shipLight.target = shipLightTarget;
+        var rendererBack = new THREE.WebGLRenderer({ canvas: backCanvas, alpha: true, antialias: true });
+        var rendererFront = new THREE.WebGLRenderer({ canvas: frontCanvas, alpha: true, antialias: true });
+        rendererBack.shadowMap.enabled = true;
+        rendererBack.shadowMap.type = THREE.PCFSoftShadowMap;
+        rendererFront.shadowMap.enabled = true;
+        rendererFront.shadowMap.type = THREE.PCFSoftShadowMap;
+        rendererBack.setClearColor(0x000000, 0);
+        rendererFront.setClearColor(0x000000, 0);
+        var clock = new THREE.Clock();
+        // The ship only appears after the moon is clicked
+        // (user 2026-12-08); it is hidden on load. When it
+        // appears it starts from the moon's centre: the front
+        // end of the short axis, directly in front of the
+        // moon's centre on the moon's face — not a random
+        // angle. It then flies in the reversed direction
+        // (angle decreasing).
+        var shipShown = false;
+        backCanvas.style.display = 'none';
+        frontCanvas.style.display = 'none';
+        var angle = Math.PI / 2;
+        var tmpV = new THREE.Vector3();
+        function tick() {
+            requestAnimationFrame(tick);
+            if (moonGone || !shipShown) return;
+            var dt = Math.min(clock.getDelta(), 0.05);
+            angle -= (Math.PI * 2 / ORBIT_PERIOD) * dt;
+            carrier.position.set(Math.cos(angle) * ORBIT_R, Math.sin(angle) * ORBIT_R, 0);
+            carrier.rotation.z = angle - Math.PI / 2;
+            ship.getWorldPosition(tmpV);
+            var front = tmpV.z > 0;
+            ship.visible = !front;
+            rendererBack.render(scene, camera);
+            ship.visible = front;
+            rendererFront.render(scene, camera);
+        }
+        if (!moonGone) tick();
+        window.__nightskyHideShip = function () {
+            moonGone = true;
+            backCanvas.style.display = 'none';
+            frontCanvas.style.display = 'none';
+        };
+        window.__nightskyToggleShip = function () {
+            if (moonGone) return;
+            shipShown = !shipShown;
+            if (shipShown) {
+                angle = Math.PI / 2;
+                clock.getDelta();
+                backCanvas.style.display = '';
+                frontCanvas.style.display = '';
+            } else {
+                backCanvas.style.display = 'none';
+                frontCanvas.style.display = 'none';
+            }
+        };
+    </script>
 <script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a5c6de002d2372ca',t:'MTc5NTAwMzc3Ng=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a5c6de002d2372ca',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a5c6ff387a6926b2',t:'MTc5NTAwNTEzNg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a5c6ff387a6926b2',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a5ca9cb8992eb0a8',t:'MTc5NTA0MzA0NQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a5ca9cb8992eb0a8',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a5cd48f26f025890',t:'MTc5NTA3MTA3MQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a5cd48f26f025890',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 
 </html>
