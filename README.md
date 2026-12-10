@@ -12,6 +12,3 @@ The positions and sizes of the stars and planets, and the angle of the Moon on t
 - Stars size randomized
 - Stars flashing randomly
 
-# Changelog
-See [Releases](https://github.com/sunorz/NightSky/releases) for the changelog.
-
