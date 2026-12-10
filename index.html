@@ -14,6 +14,16 @@
     <meta property="og:description" content="nightsky：Sunplace 的星空小页——星星、行星与月亮在夜空里缓缓运转，配着背景音乐。A tiny night-sky page: drifting stars, planets and the Moon, set to music.">
     <meta property="og:url" content="https://x.kkii.org/">
     <style>
+        /* Globally disable iOS long-press magnifier and all text
+           selection: no element on the page can be selected, so a
+           long press never opens the loupe or a selection. */
+        * {
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none;
+        }
         html,
         body {
             background: #000;
@@ -654,6 +664,7 @@
         });
         // No long-press / right-click menu (blocks Save Image on iOS).
         document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+        document.addEventListener('selectstart', function (e) { e.preventDefault(); });
 
         function randomNum(minNum, maxNum) {
             switch (arguments.length) {
