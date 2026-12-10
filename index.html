@@ -18,6 +18,32 @@
         body {
             background: #000;
             overflow: hidden;
+            /* Disable iOS long-press callout (Save Image / Copy menu). */
+            -webkit-touch-callout: none;
+            /* No tap highlight / focus border when tapping. */
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        a, .moon, .planet, .help-btn,
+        a:focus, a:active, .moon:focus, .moon:active,
+        .planet:focus, .planet:active, .help-btn:focus, .help-btn:active {
+            -webkit-tap-highlight-color: transparent;
+            outline: none;
+            border: none;
+        }
+
+        img {
+            -webkit-touch-callout: none;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-user-drag: none;
+            outline: none;
+            border: none;
+        }
+
+        .moon img {
+            -webkit-tap-highlight-color: transparent;
+            outline: none;
+            border: none;
         }
 
         .warp {
@@ -43,11 +69,13 @@
             -webkit-user-select: none;
             -moz-user-select: none;
             user-select: none;
+            -webkit-touch-callout: none;
+            -webkit-user-drag: none;
             cursor: pointer;
         }
 
         .desc {
-            color: #7e7d7d;
+            color: #a0a0a0;
             position: relative;
             z-index: 99;
             background-color: #000;
@@ -61,7 +89,7 @@
         }
 
         p {
-            color: #545454;
+            color: #a0a0a0;
             line-height: 1.5;
             font-family: Consolas, Menlo, "courier new", monospace, STXihei, "华文细黑", "Microsoft YaHei", "微软雅黑";
             user-select: none;
@@ -86,6 +114,8 @@
             transition-duration: 2s;
             cursor: pointer;
             user-select: none;
+            -webkit-touch-callout: none;
+            -webkit-user-drag: none;
         }
 
         @keyframes blink {
@@ -256,7 +286,7 @@
         }
         .help-btn {
             position: fixed;
-            left: 10px;
+            left: 42px;
             bottom: 10px;
             width: 22px;
             height: 22px;
@@ -269,6 +299,41 @@
             z-index: 10;
             cursor: pointer;
         }
+        /* span.moon-phase (not .moon-phase): the global
+           span:not(.default) star rule (10px, blur 1px, absolute)
+           would otherwise override this label and make it tiny
+           and blurry. Same specificity, later in the file, so
+           this wins; filter/width are reset explicitly. */
+        span.moon-phase {
+            position: fixed;
+            left: 72px;
+            bottom: 10px;
+            width: auto;
+            height: 22px;
+            line-height: 22px;
+            color: #a0a0a0;
+            font-family: Consolas, Menlo, "courier new", monospace, STXihei, "华文细黑", "Microsoft YaHei", "微软雅黑";
+            font-size: 14px;
+            filter: none;
+            z-index: 10;
+            user-select: none;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+        #guideBtn { left: 10px; padding: 0; }
+        #guide { position: fixed; left: 50%; bottom: calc(52px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 2001; width: min(340px, calc(100vw - 32px)); }
+        #guide[hidden] { display: none; }
+        #guideCard { background: rgba(18, 18, 18, .92); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid rgba(160,160,160,.25); border-radius: 18px; padding: 16px 18px 14px; color: #a0a0a0; box-shadow: 0 8px 30px rgba(0,0,0,.35); animation: guideUp .35s ease; font-family: Consolas, Menlo, "courier new", monospace, STXihei, "华文细黑", "Microsoft YaHei", "微软雅黑"; }
+        @keyframes guideUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+        #guideTitle { font-size: 17px; font-weight: 700; margin-bottom: 6px; }
+        #guideText { font-size: 14px; line-height: 1.65; color: #a0a0a0; }
+        #guideDots { display: flex; gap: 6px; justify-content: center; margin: 12px 0 10px; }
+        #guideDots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(160,160,160,.4); }
+        #guideDots i.on { background: #a0a0a0; }
+        @media (min-width: 768px) { #guide { width: min(800px, calc(100vw - 32px)); } }
+        #guideBtns { display: flex; justify-content: space-between; align-items: center; }
+        #guideSkip { background: none; border: none; color: rgba(160,160,160,.7); font-size: 14px; padding: 8px 4px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+        #guideNext { background: #545454; color: #fff; border: none; border-radius: 999px; font-size: 14px; font-weight: 700; padding: 9px 18px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
     </style>
     <link rel="icon" href="data:;base64,=">
     <script type="importmap">
@@ -329,13 +394,47 @@
                 var col = frame % 8;
                 moonEl.style.backgroundPosition = (-2 - 127 * col) + 'px ' + rowY[row] + 'px';
             }
-            fetch('https://randomapi.dev/api/moon/phase?tz=Asia/Shanghai')
-                .then(function (r) { return r.json(); })
-                .then(function (body) {
-                    var age = body && body.data && body.data.ageDays;
-                    if (typeof age === 'number') setMoonFrame(age);
-                })
-                .catch(function () { /* API unreachable: leave the default moon frame. */ });
+            // Moon phase name (8 phases, from lunar age in days),
+            // shown to the right of the bottom-left help button.
+            function phaseName(ageDays) {
+                var a = ((ageDays % 29.53) + 29.53) % 29.53;
+                if (a < 1.84566 || a >= 27.68493) return 'New Moon';
+                if (a < 5.53699) return 'Waxing Crescent';
+                if (a < 9.22831) return 'First Quarter';
+                if (a < 12.91963) return 'Waxing Gibbous';
+                if (a < 16.61096) return 'Full Moon';
+                if (a < 20.30228) return 'Waning Gibbous';
+                if (a < 23.99361) return 'Last Quarter';
+                return 'Waning Crescent';
+            }
+            function setPhaseLabel(ageDays) {
+                // Looked up here, not at script time: this element
+                // sits after the script in the HTML, so it does not
+                // exist yet when the script first runs.
+                var el = document.getElementById('moon-phase');
+                if (el) el.textContent = phaseName(ageDays);
+            }
+            // Fallback age if the API is unreachable: days since the
+            // 2000-01-06 18:14 UTC new moon, modulo the synodic month.
+            function localAgeDays() {
+                var ref = Date.UTC(2000, 0, 6, 18, 14) / 86400000;
+                var now = Date.now() / 86400000;
+                return ((now - ref) % 29.530588853 + 29.530588853) % 29.530588853;
+            }
+            // Re-fetch hourly so the name (and moon frame) follow
+            // the phase even on a page left open for days.
+            function refreshMoon() {
+                fetch('https://randomapi.dev/api/moon/phase?tz=Asia/Shanghai')
+                    .then(function (r) { return r.json(); })
+                    .then(function (body) {
+                        var age = body && body.data && body.data.ageDays;
+                        if (typeof age === 'number') { setMoonFrame(age); setPhaseLabel(age); }
+                        else setPhaseLabel(localAgeDays());
+                    })
+                    .catch(function () { setPhaseLabel(localAgeDays()); /* API unreachable: leave the default moon frame. */ });
+            }
+            refreshMoon();
+            setInterval(refreshMoon, 3600000);
         })();
         const moonRoll = randomNum(1, 360);
         $(".moon").css('transform', 'rotate(' + moonRoll + 'deg)');
@@ -352,7 +451,7 @@
             }
             span.style.left = x + 'px';
             span.style.top = y + 'px';
-            span.style.backgroundImage = 'url(images/' + planet + '.jpg)';
+            span.style.backgroundImage = 'url(images/' + planet + '.jpg?v=3)';
             span.style.zIndex = "0";
             $(".planet").css('transform', 'rotate(' + moonRoll + 'deg)');
             planetlog = '';
@@ -382,7 +481,7 @@
             $(".moon").css("background", "none");
             $(".moon").css('transform', 'rotate(0deg)');
             $(".desc").css('margin', '0 auto');
-            $(".moon").html('<img src="images/' + planetlog + '.webp" alt="' + planetlog + '" width="100%" style="    filter: blur(2px);">');
+            $(".moon").html('<img src="images/' + planetlog + '.webp?v=4" alt="' + planetlog + '" width="32" height="32" style="position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); filter: blur(2px);">');
             $(".desc").html(planetlog);
             $("i").fadeOut();
             //$(".desc").fadeIn();
@@ -553,6 +652,8 @@
         window.addEventListener('keydown', function (e) {
             if (e.ctrlKey && (e.key === '-' || e.key === '_')) e.preventDefault();
         });
+        // No long-press / right-click menu (blocks Save Image on iOS).
+        document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
         function randomNum(minNum, maxNum) {
             switch (arguments.length) {
@@ -655,7 +756,98 @@ var resulti = '25th launch, launch time: 2026-08-16T11:07:35Z';
         //});
         //$('.desc').html('screenW:'+screenW+'screenH:'+screenH);
     </script>
+    <span class="moon-phase" id="moon-phase"></span>
+    <button class="help-btn" id="guideBtn" type="button" title="玩法引导" aria-label="玩法引导"><svg viewBox="0 0 24 24" width="13" height="13" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><text x="12" y="17.5" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="15" font-weight="700" fill="#000">?</text></svg></button>
     <a class="help-btn" href="references.html" title="Information" aria-label="Information"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><g transform="translate(0.53 0.72) scale(0.37)" fill="#000"><path d="M23 25h12v19h4v4H23v-4h4V28h-4v-3z"/><circle cx="31" cy="17" r="4"/></g></svg></a>
+    <div id="guide" hidden><div id="guideCard"><div id="guideTitle"></div><div id="guideText"></div><div id="guideDots"></div><div id="guideBtns"><button id="guideSkip" type="button">跳过</button><button id="guideNext" type="button">下一步</button></div></div></div>
+    <script>
+    (function () {
+      var box = document.getElementById("guide"),
+          title = document.getElementById("guideTitle"),
+          text = document.getElementById("guideText"),
+          dots = document.getElementById("guideDots"),
+          next = document.getElementById("guideNext"),
+          skip = document.getElementById("guideSkip"),
+          help = document.getElementById("guideBtn"),
+          moon = document.querySelector(".moon"),
+          playBtn = document.getElementById("play-button"),
+          i = 0, completing = false;
+
+      var steps = [
+        { trigger: "moon",
+          copy: function () {
+            return { t: "点一下月亮", x: "点一下月亮，背景音乐就会响起，飞船也会出现，绕着月亮飞。" };
+          } },
+        { trigger: "planet",
+          copy: function () {
+            return { t: "点一点行星", x: "如果你发现页面上有行星，点一下它会把月亮换掉，飞船也会消失。如果你找不到行星，可以连点两下月亮。但页面有可能没有行星出现。再想看到月亮，需要刷新页面。" };
+          } },
+        { trigger: "none",
+          copy: function () {
+            return { t: "好了，去玩吧！", x: "这些就是全部玩法了，剩下的慢慢玩吧。" };
+          } }
+      ];
+
+      function isLast() { return i === steps.length - 1; }
+      function done() { try { localStorage.setItem("nightsky:guide", "done"); } catch (e) {} }
+      function moonHasPlanet() { return !!(moon && moon.querySelector("img")); }
+      function render() {
+        var c = steps[i].copy();
+        title.textContent = c.t;
+        text.textContent = c.x;
+        dots.innerHTML = steps.map(function (_, k) { return '<i class="' + (k === i ? "on" : "") + '"></i>'; }).join("");
+        next.textContent = isLast() ? "开始玩" : "下一步";
+      }
+      function show(n) {
+        if (n < 0 || n >= steps.length) { hide(true); return; }
+        i = n;
+        completing = false;
+        render();
+        box.hidden = false;
+        // Moon already swapped to a planet before step 2 shows: action is done.
+        if (steps[i].trigger === "planet" && moonHasPlanet()) complete();
+      }
+      function hide(mark) { box.hidden = true; if (mark) done(); }
+      function complete() {
+        if (box.hidden || completing) return;
+        completing = true;
+        var n = i;
+        setTimeout(function () {
+          if (box.hidden || i !== n) { completing = false; return; }
+          if (isLast()) { hide(true); return; }
+          show(n + 1);
+        }, 350);
+      }
+      function cur() { return steps[i].trigger; }
+
+      // Step 1: click the moon (#play-button).
+      if (playBtn) playBtn.addEventListener("click", function () {
+        if (!box.hidden && !completing && cur() === "moon") complete();
+      });
+      // Step 2: the moon is swapped for a planet (planet dot clicked,
+      // moon double-clicked / double-tapped all end with an <img> in .moon).
+      if (moon && window.MutationObserver) {
+        new MutationObserver(function () {
+          if (box.hidden || completing) return;
+          if (cur() === "planet" && moonHasPlanet()) complete();
+        }).observe(moon, { childList: true, subtree: true });
+      }
+      // Fallback: a click on the planet dot itself also completes step 2.
+      document.addEventListener("click", function (e) {
+        if (box.hidden || completing) return;
+        if (cur() === "planet" && e.target && e.target.closest && e.target.closest(".planet")) complete();
+      });
+
+      next.addEventListener("click", function () { isLast() ? hide(true) : show(i + 1); });
+      skip.addEventListener("click", function () { hide(true); });
+      help.addEventListener("click", function () { box.hidden ? show(0) : hide(false); });
+
+      // First visit: show after the 5s loading cover has fully faded (5.0s + 0.4s fade).
+      try {
+        if (localStorage.getItem("nightsky:guide") !== "done") setTimeout(function () { show(0); }, 5500);
+      } catch (e) { setTimeout(function () { show(0); }, 5500); }
+    })();
+    </script>
     <script type="module">
         import * as THREE from 'three';
         // A real 3D spaceship orbiting the moon (user 2026-12-08:
