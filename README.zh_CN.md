@@ -1,3 +1,5 @@
+[English](README.md)
+
 # 夜空
 在网页上显示月相和行星、恒星。
 
@@ -13,5 +15,3 @@
 # 更新日志
 更新日志见 [Releases](https://github.com/sunorz/NightSky/releases)。
 
-# OtherLanguage  
-[English](README.md)
