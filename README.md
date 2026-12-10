@@ -12,6 +12,13 @@ The positions and sizes of the stars and planets, and the angle of the Moon on t
 
 ## ChangedLog
 
+### v2.1.0
+- 3D Shenzhou spacecraft (Three.js) now orbits the moon; click the moon to show or hide it
+- 3-step onboarding guide: tap the moon, tap a planet, then go play; auto-advances, skippable, reopens with ?; desktop card 800px, text unified to one soft gray
+- Guide step 1 notes iOS/macOS users must turn off system silent mode to hear the music
+- Text selection disabled everywhere (no iOS long-press magnifier); tap highlight disabled everywhere
+- References show URLs as plain text instead of links
+  
 ### v2.0.0
 - All imagery is now NASA public domain: Moon phase sprite from the NASA Lunar Reconnaissance Orbiter mosaic, planet thumbnails from NASA photos (MESSENGER, Hubble, Cassini, Voyager 2, Juno); copyright/credits sections removed
 - Real moon phase from a free API (Asia/Shanghai); Milky Way follows NASA-shaped reality (65-degree band, Great Rift gap)
