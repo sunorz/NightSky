@@ -12,6 +12,14 @@ The positions and sizes of the stars and planets, and the angle of the Moon on t
 
 ## ChangedLog
 
+### v2.0.0
+- All imagery is now NASA public domain: Moon phase sprite from the NASA Lunar Reconnaissance Orbiter mosaic, planet thumbnails from NASA photos (MESSENGER, Hubble, Cassini, Voyager 2, Juno); copyright/credits sections removed
+- Real moon phase from a free API (Asia/Shanghai); Milky Way follows NASA-shaped reality (65-degree band, Great Rift gap)
+- Responsive starfield: stars regenerate on resize/zoom (150 ms debounce), count scales with viewport area (up to 5000 desktop / 2000 mobile), size compensates zoom; zooming out blocked
+- Help button now shows an information (i) icon; Information page holds references and implementation notes
+- Background music no longer preloads; it loads only when the moon is tapped. bgm.mp3 is no longer in the repo (local-only on the live server)
+- Moon double-click always creates a planet (mobile double-tap supported); moon no longer shows through the loading cover; the click-the-moon spaceship was removed; license changed to Sunplace Non-Commercial Attribution License (SNCAL) v1.0
+  
 ### v1.1.1
 - Replacing the planet's big picture
 - Fixed the problem of incomplete display of horizontal screen on mobile devices
