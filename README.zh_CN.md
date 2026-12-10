@@ -12,6 +12,3 @@
 - 星星大小随机
 - 星星闪烁随机
 
-# 更新日志
-更新日志见 [Releases](https://github.com/sunorz/NightSky/releases)。
-
