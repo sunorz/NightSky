@@ -806,6 +806,7 @@ var resulti = '25th launch, launch time: 2026-08-16T11:07:35Z';
         var label = guideLang === "en" ? "How to play" : "玩法引导";
         help.title = label;
         help.setAttribute("aria-label", label);
+        document.title = "nightsky";
       }
       function detectLang() {
         fetch("/cdn-cgi/trace", { cache: "no-store" })
