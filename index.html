@@ -797,7 +797,9 @@ var resulti = '25th launch, launch time: 2026-08-16T11:07:35Z';
 
       function isIOSorMac() { var ua = navigator.userAgent || ""; if (/iPhone|iPad|iPod/.test(ua)) return true; if (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) return true; if (/Mac/.test(navigator.platform || "")) return true; return false; }
       function muteNote() {
-        if (!isIOSorMac()) return "";
+        if (!isIOSorMac()) return guideLang === "en"
+          ? " If you still can't hear anything, adjust your device's volume."
+          : "如果还听不到声音，请调整你设备的音量。";
         return guideLang === "en"
           ? " If you're on iOS or macOS, turn off Silent Mode first, or you won't hear anything."
           : "如果你是 iOS 或 macOS，要先把系统静音关掉，才能听到声音。";
