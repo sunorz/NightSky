@@ -13,6 +13,13 @@
     <meta property="og:title" content="nightsky">
     <meta property="og:description" content="nightsky：Sunplace 的星空小页——星星、行星与月亮在夜空里缓缓运转，配着背景音乐。A tiny night-sky page: drifting stars, planets and the Moon, set to music.">
     <meta property="og:url" content="https://x.kkii.org/">
+    <meta property="og:image" content="https://x.kkii.org/images/moon.jpg">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="nightsky">
+    <meta name="twitter:description" content="nightsky：Sunplace 的星空小页——星星、行星与月亮在夜空里缓缓运转，配着背景音乐。A tiny night-sky page: drifting stars, planets and the Moon, set to music.">
+    <meta name="twitter:image" content="https://x.kkii.org/images/moon.jpg">
+    <link rel="canonical" href="https://x.kkii.org/">
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"nightsky","url":"https://x.kkii.org/","applicationCategory":"EntertainmentApplication","operatingSystem":"Any","description":"nightsky：Sunplace 的星空小页——星星、行星与月亮在夜空里缓缓运转，配着背景音乐。A tiny night-sky page: drifting stars, planets and the Moon, set to music.","author":{"@type":"Person","name":"Sunplace"}}</script>
     <style>
         /* Globally disable iOS long-press magnifier and all text
            selection: no element on the page can be selected, so a
@@ -785,17 +792,52 @@ var resulti = '25th launch, launch time: 2026-08-16T11:07:35Z';
           playBtn = document.getElementById("play-button"),
           i = 0, completing = false;
 
+      var guideLang = "zh";
+      var ZH_LOCS = ["CN", "HK", "MO", "TW", "SG", "MY"];
+
+      function isIOSorMac() { var ua = navigator.userAgent || ""; if (/iPhone|iPad|iPod/.test(ua)) return true; if (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) return true; if (/Mac/.test(navigator.platform || "")) return true; return false; }
+      function muteNote() {
+        if (!isIOSorMac()) return "";
+        return guideLang === "en"
+          ? " If you're on iOS or macOS, turn off Silent Mode first, or you won't hear anything."
+          : "如果你是 iOS 或 macOS，要先把系统静音关掉，才能听到声音。";
+      }
+      function applyHelpLang() {
+        var label = guideLang === "en" ? "How to play" : "玩法引导";
+        help.title = label;
+        help.setAttribute("aria-label", label);
+      }
+      function detectLang() {
+        fetch("/cdn-cgi/trace", { cache: "no-store" })
+          .then(function (r) { return r.text(); })
+          .then(function (t) {
+            var m = /(?:^|\n)loc=([A-Z]{2})/.exec(t);
+            var loc = m ? m[1] : "";
+            var lang = ZH_LOCS.indexOf(loc) >= 0 ? "zh" : "en";
+            if (lang !== guideLang) {
+              guideLang = lang;
+              applyHelpLang();
+              if (!box.hidden) render();
+            }
+          })
+          .catch(function () { /* trace unreachable: keep default zh */ });
+      }
+      detectLang();
+
       var steps = [
         { trigger: "moon",
           copy: function () {
-            return { t: "点一下月亮", x: "点一下月亮，背景音乐就会响起，飞船也会出现，绕着月亮飞。如果你是 iOS 或 macOS，要先把系统静音关掉，才能听到声音。" };
+            if (guideLang === "en") return { t: "Tap the Moon", x: "Tap the Moon and the background music starts, and a spaceship appears, flying around the Moon." + muteNote() };
+            return { t: "点一下月亮", x: "点一下月亮，背景音乐就会响起，飞船也会出现，绕着月亮飞。" + muteNote() };
           } },
         { trigger: "planet",
           copy: function () {
+            if (guideLang === "en") return { t: "Tap a planet", x: "If you spot a planet on the page, tap it to swap the Moon out, and the spaceship disappears too. If you can't find a planet, double-tap the Moon. But a planet might not appear at all. To see the Moon again, refresh the page." };
             return { t: "点一点行星", x: "如果你发现页面上有行星，点一下它会把月亮换掉，飞船也会消失。如果你找不到行星，可以连点两下月亮。但页面有可能没有行星出现。再想看到月亮，需要刷新页面。" };
           } },
         { trigger: "none",
           copy: function () {
+            if (guideLang === "en") return { t: "All set, go play!", x: "That's all the moves. The rest is yours to explore." };
             return { t: "好了，去玩吧！", x: "这些就是全部玩法了，剩下的慢慢玩吧。" };
           } }
       ];
@@ -808,7 +850,9 @@ var resulti = '25th launch, launch time: 2026-08-16T11:07:35Z';
         title.textContent = c.t;
         text.textContent = c.x;
         dots.innerHTML = steps.map(function (_, k) { return '<i class="' + (k === i ? "on" : "") + '"></i>'; }).join("");
-        next.textContent = isLast() ? "开始玩" : "下一步";
+        next.textContent = isLast() ? (guideLang === "en" ? "Let's play" : "开始玩") : (guideLang === "en" ? "Next" : "下一步");
+        skip.textContent = guideLang === "en" ? "Skip" : "跳过";
+        applyHelpLang();
       }
       function show(n) {
         if (n < 0 || n >= steps.length) { hide(true); return; }
