@@ -3,9 +3,15 @@
 # NightSky
 Moon phases and stars in the page.
 
+**Live demo: https://x.kkii.org**
+
 The positions and sizes of the stars and planets, and the angle of the Moon on this site do not reflect actual conditions.
 
 # Effects
+
+[![NightSky live demo](screenshot.png)](https://x.kkii.org)
+
+Open the live demo: https://x.kkii.org
 
 ## BaseCode
 - Stars position randomized
