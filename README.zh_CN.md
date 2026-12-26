@@ -9,7 +9,9 @@
 
 # 效果
 
-[![夜空在线演示](screenshot.png)](https://x.kkii.org)
+[![夜空在线演示](screenshots/nightsky-moon.jpg)](https://x.kkii.org)
+
+[![夜空参考文献](screenshots/nightsky-references.jpg)](https://x.kkii.org)
 
 打开在线演示：https://x.kkii.org
 

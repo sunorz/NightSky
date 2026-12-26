@@ -9,7 +9,9 @@ The positions and sizes of the stars and planets, and the angle of the Moon on t
 
 # Effects
 
-[![NightSky live demo](screenshot.png)](https://x.kkii.org)
+[![NightSky live demo](screenshots/nightsky-moon.jpg)](https://x.kkii.org)
+
+[![NightSky references](screenshots/nightsky-references.jpg)](https://x.kkii.org)
 
 Open the live demo: https://x.kkii.org
 
